@@ -3,8 +3,14 @@ const name = prefix + version
 const urls = files.map(file => new URL(file, self.registration.scope).href)
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(name)
-    .then(cache => cache.addAll(urls.map(url => new Request(url, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()))
+    .then(cache => cache.addAll(urls.map((url, i) => new Request(url, {
+      cache: 'reload', integrity: integrity[i],
+    }))))
+    .then(() => self.skipWaiting())
+    .catch(async error => {
+      await caches.delete(name)
+      throw error
+    }))
 })
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -13,6 +19,9 @@ self.addEventListener('activate', event => {
     }
     await self.clients.claim()
   })())
+})
+self.addEventListener('message', event => {
+  if (event.data === 'build') event.ports[0].postMessage(version)
 })
 self.addEventListener('fetch', event => {
   const request = event.request

@@ -488,8 +488,32 @@ el('stage').onclick = async () => {
 }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => { el('offline').textContent = 'Ready for offline play' })
-    .catch(() => { el('offline').textContent = 'Offline cache unavailable' })
+  const workers = navigator.serviceWorker
+  const status = el('offline')
+  function checkBuild() {
+    const worker = workers.controller
+    status.textContent = ''
+    if (!worker) return
+    const channel = new MessageChannel()
+    // Older workers may not answer. A controller change starts a fresh check.
+    const timeout = setTimeout(() => {
+      if (workers.controller === worker) status.textContent = 'Offline cache unavailable'
+    }, 5000)
+    channel.port1.onmessage = event => {
+      if (workers.controller !== worker || event.data !== document.documentElement.dataset.build) return
+      clearTimeout(timeout)
+      status.textContent = 'Ready for offline play'
+    }
+    worker.postMessage('build', [channel.port2])
+  }
+  workers.addEventListener('controllerchange', checkBuild)
+  checkBuild()
+  workers.register('/sw.js', { updateViaCache: 'none' }).then(registration => {
+    const installing = registration.installing
+    installing?.addEventListener('statechange', () => {
+      if (installing.state === 'redundant' && !workers.controller) status.textContent = 'Offline cache unavailable'
+    })
+  }).catch(() => {
+    if (!workers.controller) status.textContent = 'Offline cache unavailable'
+  })
 }

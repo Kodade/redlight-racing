@@ -28,7 +28,29 @@ Version 1 of `redlight.career` stores wins, owned parts and the garage in one lo
 
 Web Locks serialize writes. A stale garage action refreshes before retry. Wins merge into the latest compatible career. Missing data starts fresh. Unsupported versions, malformed saves, missing locking support, blocked access or failed writes leave the career in memory with a warning. Reload loses session-only changes. Existing unreadable bytes stay intact. Browser data clearing or eviction can remove local progress and cached files.
 
-Use `npm run build` and `npm run preview` on loopback or a secure origin. Wait for Ready for offline play and reuse the same origin and profile. The production worker caches the entry page, built assets and runtime icons. It checks the network first, falls back only for those files and retires earlier game caches after installing a complete replacement. The cache name includes a digest of the worker, paths and file bytes. Development builds do not install a worker.
+Use `npm run build` and `npm run preview` on loopback or a secure origin. Wait for Ready for offline play and reuse the same origin and profile. The production worker caches the entry page, built assets and runtime icons. It checks the network first, falls back only for those files and retires earlier game caches after installing a complete replacement. Each install checks every response against its build-time SHA-256 digest before committing the files together. A stale page or missing asset leaves the previous build available offline. The page shows Ready only when the controlling worker confirms the same build ID. Development builds do not install a worker.
+
+## Offline upgrade regression
+
+With the [temporary Chrome profile](../timed-pass/README.md#chrome-control-regressions) open, use a disposable archive to build two different JavaScript bundles. Set `CHROME_PORT` if using a different debugging port.
+
+```sh
+scratch=$(mktemp -d)
+git archive HEAD | tar -x -C "$scratch"
+(
+  set -e
+  cd "$scratch"
+  npm ci
+  npm run build
+  mv dist build-a
+  echo 'console.log("offline upgrade test")' >> src/main.ts
+  npm run build
+  node tests/offline.chrome.mjs build-a
+)
+rm -rf "$scratch"
+```
+
+The test uses three loopback origins. Serve B at the root with A’s HTML at `/index.html`, return 404 for B’s 180 px icon, then serve B intact. Only the last update should report ready. With each server stopped, networking off and HTTP cache disabled, expect A, A and B respectively. Check the running script, the sole remaining game cache and all nine offline responses.
 
 ## Chrome verification on Air
 

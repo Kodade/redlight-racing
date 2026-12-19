@@ -132,6 +132,15 @@ export function strip(canvas: HTMLCanvasElement) {
   box(black, 0, 0.77, 2.34, 0.42, 0.17, 0.04)
   box(red, 0, 1.09, 2.22, 2.06, 0.1, 0.22)
   const car = bake()
+  const rival = car.clone()
+  rival.geometry = car.geometry.clone()
+  const paint = rival.geometry.attributes.color
+  const blue = new T.Color(0x267dd9)
+  for (let i = 0; i < paint.count; i++) {
+    if (paint.getX(i) > 0.2 && paint.getY(i) < 0.02)
+      paint.setXYZ(i, blue.r, blue.g, blue.b)
+  }
+  scene.add(rival)
   const haze = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
     new T.MeshBasicMaterial({ color: 0xeee0de, transparent: true, opacity: 0.13, depthWrite: false }),
@@ -139,7 +148,7 @@ export function strip(canvas: HTMLCanvasElement) {
   )
   scene.add(haze)
   const matrix = new T.Matrix4()
-  return (p: Pass, reduced: boolean) => {
+  return (p: Pass, reduced: boolean, cpu?: Pass) => {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (!w || !h) return
@@ -154,6 +163,13 @@ export function strip(canvas: HTMLCanvasElement) {
     const narrow = Math.max(0, 1 - camera.aspect)
     camera.position.set(2.25, 2.45, z + 6.4 + zoom + narrow * 3)
     camera.lookAt(-1.35, 1.15, z - 3.8)
+    rival.visible = !!cpu
+    if (cpu) {
+      rival.position.set(-6, 0, 1.45 - cpu.distance)
+      const back = Math.max(8, 11 / camera.aspect) + zoom
+      camera.position.set(-3, 1.4 + back * 0.27, z + back)
+      camera.lookAt(-3, 1.2, z - back * 0.55)
+    }
     haze.visible = p.spin && !reduced
     if (haze.visible)
       for (let i = 0; i < 12; i++) {

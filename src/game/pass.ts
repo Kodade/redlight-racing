@@ -1,7 +1,7 @@
 import { feetToMeters, finish, split } from './geometry.ts'
 
 export const engine = { idle: 950, shift: 6100, redline: 6800, gears: [3.2, 2.05, 1.45, 1.08, 0.84] }
-const hz = 240
+export const hz = 240
 const rollout = 0.24
 const trap = feetToMeters(66)
 const torque = (rpm: number) => 485 - 0.000015 * (rpm - 4300) ** 2
@@ -20,7 +20,10 @@ export class Pass {
   private readonly rolling: number
   private spinTicks = 0
 
-  constructor(setup: Setup = stock) {
+  private readonly delay: number
+
+  constructor(setup: Setup = stock, delay = 0) {
+    this.delay = delay
     this.setup = Object.freeze({ ...setup })
     // Cold rubber slides, overheated rubber loses bite. Softer tires flex more.
     const heat = { Skip: -2100, Warm: 0, Hot: -900 }[setup.burnout]
@@ -95,12 +98,13 @@ export class Pass {
     const target = Math.floor(seconds * hz + 1e-8)
     while (this.ticks < target && !this.done) this.step()
   }
-  private step() {
+  step() {
+    if (this.done) return
     this.ticks++
     if (!this.released) {
       this.rpm = Math.max(engine.idle, Math.min(4200, this.rpm + (this.throttle ? 4400 : -6000) / hz))
       if (this.brake) {
-        if (++this.held === hz / 2) this.greenTick = this.ticks + hz * 2.5
+        if (++this.held === hz / 2) this.greenTick = this.ticks + hz * (2.5 + this.delay)
         return
       }
       this.held = 0

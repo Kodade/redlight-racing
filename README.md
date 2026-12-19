@@ -6,7 +6,7 @@ Stage, launch and chase a perfect time slip at a grassroots drag strip.
 
 **Single-player** · TypeScript · Vite · Three.js · [MIT](LICENSE)
 
-**M2 · Grip and garage** is playable locally. One coupe, one lane and a fresh slip after every run. No published build yet.
+**M3 · Race night** is playable locally. Run solo or race the blue coupe in the left lane. No published build yet.
 
 ## Run locally
 
@@ -24,6 +24,8 @@ Choose **Go to staging**. Hold Space for half a second to stage, then hold ↑ t
 The right column is yours. Clearing the beam before green prints a negative reaction and ends the run. A clean slip measures elapsed time from beam exit, with trap speed averaged over the final 66 feet. Choose **Run again** to retry with the exact same setup.
 
 Open **Garage & slips** from home or a finished slip. Pick a burnout, tire pressure and final drive, then **Stage setup**. Try 18 psi against the default 24 psi and watch Spin at launch. Compare two saved passes by their 60-foot splits, trap speeds and elapsed times. Changed settings appear in amber. **Use A setup** copies a previous setup into the garage. **Go to staging** always starts stock.
+
+Choose **Race night** for Heads-up or switch the Event to **Bracket**. Pick a dial close to your usual ET. The slower dial gets the first green. Watch your right column even when the CPU leaves first. After halfway, compare Gas and Lift against your dial. Release ↑ or Throttle to coast. A ↓ marks a projected breakout. See the [rules and playtest](docs/features/race-night/README.md).
 
 Clean passes and fouls save automatically in this browser for the current site. When storage is unavailable, keep the tab open to compare runs. See the [garage test record](docs/features/grip-garage/README.md) for repeatable traces and storage limits.
 

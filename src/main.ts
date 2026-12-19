@@ -63,11 +63,13 @@ function enableAudio() {
 el('sound').onclick = () => {
   muted = !muted
   settings()
+  lane.focus()
   enableAudio()
 }
 el('motion').onclick = () => {
   reduced = !reduced
   settings()
+  lane.focus()
 }
 
 function guidance(shift: boolean) {
@@ -106,33 +108,29 @@ function render() {
   el('needle').setAttribute('transform', `rotate(${angle(pass.rpm)} 100 100)`)
   el('distance').textContent =
     Math.min(1320, Math.max(0, Math.floor(pass.distance / feetToMeters(1)))) + ' FT'
-  el('clock').textContent = (pass.elapsed ?? 0).toFixed(3) + ' s'
+  el('clock').textContent = pass.foul ? '— s' : (pass.elapsed ?? 0).toFixed(3) + ' s'
   if (!muted) audio?.update(pass.rpm, pass.spin)
 }
 
-for (const id of ['sound', 'motion']) {
-  el(id).addEventListener('click', (e) => {
-    if (e.detail) lane.focus()
-  })
-}
 function advance() {
   if (running && !rearm) pass.advance((performance.now() - origin) / 1000)
 }
 function frame() {
   if (!running) return
   advance()
+  if (pass.done) return stop()
   render()
-  if (pass.done) stop()
-  else animation = requestAnimationFrame(frame)
+  animation = requestAnimationFrame(frame)
 }
 function stop() {
   if (!running) return
   advance()
+  if (pass.done) render()
   running = false
   cancelAnimationFrame(animation)
   audio?.update(0, false)
   inputs.clear()
-  rearm = pass.brake && !pass.released
+  rearm ||= pass.brake && !pass.released
   pass.brake = pass.throttle = false
   el('resume').hidden = pass.done
   el('heading').textContent = pass.foul ? 'FOUL' : pass.done ? 'Clean pass' : 'Paused'

@@ -380,6 +380,7 @@ async function commitSetup(change: Promise<boolean>) {
   garage.inert = false
   if (!ok) {
     tune(driver.state.setup)
+    if (book.slips.length) compare()
     el('wallet').textContent += ' · Garage refreshed. Check setup and retry.'
     garage.scrollTop = 0
   }

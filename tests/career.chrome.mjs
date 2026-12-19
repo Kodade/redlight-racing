@@ -88,6 +88,23 @@ async function check(width, height, mobile) {
     await read('shop.open = true')
     await click('stock')
     await until('Cams.textContent === "Fit"')
+
+    // Replay the purchase from another tab while this garage has the Cams slip selected.
+    const saved = await read('localStorage["redlight.career"]')
+    await read(`localStorage["redlight.career"] = JSON.stringify({ ...JSON.parse(localStorage["redlight.career"]), owned: [] })`)
+    await send('Page.reload', {})
+    await until('document.readyState === "complete" && !home.hidden')
+    await click('night')
+    await read('shop.open = true')
+    assert.ok(await read('load.disabled && load.textContent === "Parts not owned" && !Heads.disabled'))
+    await read(`localStorage["redlight.career"] = ${JSON.stringify(saved)}`)
+    await click('Heads')
+    await until('wallet.textContent.includes("Garage refreshed")')
+    assert.equal(await read('localStorage["redlight.career"]'), saved)
+    assert.ok(await read('garage.open && shop.open && !load.disabled && load.textContent === "Use A setup"'))
+    await click('load')
+    assert.equal(await read('Cams.textContent'), 'Remove')
+    console.log(width, 'Stale purchase preserved career and enabled Cams slip in place')
   } finally {
     if (server.httpServer.listening) await server.close()
     await network(false)

@@ -41,8 +41,10 @@
       </section>
       <section class="guide">
         <div>
-          <small>Race night &nbsp; / &nbsp; M3</small>
+          <small>Local career &nbsp; / &nbsp; M4</small>
           <h2>At the line</h2>
+          <p>Win Race night for 100 credits. Open the garage to buy and fit parts.</p>
+          <p id="offline" role="status"></p>
           <p>
             Hold <kbd>Space</kbd> to stage. Add <kbd>↑</kbd> for throttle. Watch three ambers, then release
             the brake on GO. Stay on the gas and tap <kbd>Shift</kbd> at 6,100 RPM.
@@ -109,8 +111,15 @@
       <button id="leave" data-icon="close">Exit</button>
     </dialog>
     <dialog id="garage" aria-labelledby="garageTitle">
-      <small>Right lane &nbsp; / &nbsp; Race night</small>
       <h2 id="garageTitle">Garage</h2>
+      <div id="wallet" role="status"></div>
+      <p>Win either race for 100 credits. Try Heads-up at 18 psi.</p>
+      <details id="shop">
+        <summary>Parts counter</summary>
+        <p>Buy once. Fit or remove free. Fitting saves the full setup immediately.</p>
+        <div id="parts"></div>
+        <button id="stock">Restore stock</button>
+      </details>
       <label>Event
         <select id="event">
           <option>Solo</option><option>Heads-up</option><option>Bracket</option>

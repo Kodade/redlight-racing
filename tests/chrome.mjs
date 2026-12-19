@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
 
-const tabs = await (await fetch('http://127.0.0.1:49177/json/list')).json()
+const tabs = await (await fetch(`http://127.0.0.1:${process.env.CHROME_PORT ?? 49177}/json/list`)).json()
 const tab = tabs.find(t => t.url === 'http://127.0.0.1:49176/')
 assert.ok(tab, 'Open the preview in the test Chrome profile')
 const socket = new WebSocket(tab.webSocketDebuggerUrl)

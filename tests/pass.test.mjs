@@ -1,6 +1,7 @@
+import { parts } from '../src/game/parts.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Pass, stock, choices } from '../src/game/pass.ts'
+import { Pass, stock, choices, engine, hz } from '../src/game/pass.ts'
 
 function replay(rate, release = 3, setup) {
   const p = new Pass(setup)
@@ -120,4 +121,36 @@ test('every garage setting repeats at both render rates and changes the drivetra
   assert.ok(soft.trapSpeed < hard.trapSpeed && soft.wheelspin < hard.wheelspin)
   const tall = replay(30, 3, { ...stock, drive: 3.31 })
   assert.ok(tall.wheelspin < base.wheelspin && tall.elapsed > base.elapsed)
+})
+
+test('one fitted part at a time repeats at 30 and 144 Hz', () => {
+  const base = replay(30)
+  for (const part of parts) {
+    const setup = { ...stock, parts: [part] }
+    const pass = replay(30, 3, setup)
+    assert.deepEqual(pass, replay(144, 3, setup))
+    assert.ok(pass.done && !pass.foul)
+    assert.ok(Math.abs(pass.elapsed - base.elapsed) > 0.001)
+    console.log(part, (pass.sixty - pass.exit).toFixed(3), pass.wheelspin.toFixed(3),
+      (pass.trapSpeed / 0.44704).toFixed(2), pass.elapsed.toFixed(3))
+  }
+})
+
+// Probe one powered tick away from the grip limit to expose both sides of each tune.
+test('every upgrade has a measurable cost as well as a gain', () => {
+  function pull(part, gear, rpm) {
+    const p = new Pass(part ? { ...stock, parts: [part] } : stock)
+    p.throttle = p.released = true
+    p.gear = gear
+    p.speed = rpm * Math.PI * 0.335 / (30 * engine.gears[gear - 1] * stock.drive)
+    p.rpm = rpm
+    const start = p.speed
+    p.step()
+    return (p.speed - start) * hz
+  }
+  for (const part of parts) {
+    const deltas = [[1, 4200], [2, 4300], [3, 4300], [3, 5900]].map(([gear, rpm]) =>
+      pull(part, gear, rpm) - pull(null, gear, rpm))
+    assert.ok(Math.min(...deltas) < -0.05 && Math.max(...deltas) > 0.05, part)
+  }
 })

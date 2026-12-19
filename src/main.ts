@@ -1,3 +1,5 @@
+import { career, prize, price, balance, permitted } from './game/career.ts'
+import { catalog, parts } from './game/parts.ts'
 import { Race, judge, breakout, cpuDial, validDial, type Mode } from './game/race.ts'
 import { engine, choices, stock, type Setup } from './game/pass.ts'
 import { feetToMeters, finish } from './game/geometry.ts'
@@ -147,7 +149,7 @@ function frame() {
   render()
   animation = requestAnimationFrame(frame)
 }
-function stop() {
+async function stop() {
   if (!running) return
   advance()
   if (race.done) render()
@@ -170,6 +172,7 @@ function stop() {
   el('compare').hidden = el('saveStatus').hidden = !race.done
   if (race.done) {
     const slip = record(pass, race)
+    const won = await driver.award(race)
     const saved = book.add(slip)
     if (!saved) temporary++
     el('saveStatus').textContent = saved ? 'Saved on this device' : 'Save failed · This session only'
@@ -178,11 +181,13 @@ function stop() {
       const { winner, reason } = judge(slip, cpu, dial)
       el('heading').textContent = winner
       el('reason').textContent = reason
+      if (won) el('saveStatus').textContent = `+${prize} credits · ${balance(driver.state)} total · ` + el('saveStatus').textContent
+      if (driver.warning) el('saveStatus').textContent += ' · ' + driver.warning
     }
     el('slip').innerHTML =
       (slip.race ? racePaper(slip) : paper('Right lane', reaction(slip), seconds(slip.sixty), mph(slip), seconds(slip.elapsed))) +
       `<footer>${slip.setup.burnout} · ${slip.setup.psi} psi · ${slip.setup.drive.toFixed(2)} drive<br>
-        Wheelspin ${seconds(slip.spin)} s</footer>`
+        Wheelspin ${seconds(slip.spin)} s${slip.setup.parts?.length ? '<br>' + slip.setup.parts.join(' · ') : ''}</footer>`
   }
   modal.showModal()
   el(race.done ? 'again' : 'resume').focus()
@@ -295,6 +300,7 @@ for (const button of document.querySelectorAll<HTMLElement>('.pedals button')) {
   }
 }
 
+const driver = career(() => window.localStorage, navigator.locks)
 const book = logbook(() => window.localStorage)
 let temporary = 0
 const garage = document.querySelector<HTMLDialogElement>('#garage')!
@@ -336,12 +342,22 @@ eventSelect.onchange = dialInput.oninput = eventInfo
 let draft = stock
 function tune(setup: Setup) {
   draft = setup
+  const { owned, wins } = driver.state
+  el('wallet').textContent = `${balance(driver.state)} credits · Wins ${wins} · Owned ${owned.length}/6 ${driver.warning}`
+  document.querySelector('summary')!.textContent = 'Parts counter · ' + (setup.parts?.join(', ') || 'Stock')
+  for (const part of parts) {
+    const button = el(part) as HTMLButtonElement
+    const fitted = setup.parts?.includes(part)
+    button.disabled = !owned.includes(part) && balance(driver.state) < price
+    button.textContent = owned.includes(part) ? fitted ? 'Remove' : 'Fit' : 'Buy · ' + price
+    button.setAttribute('aria-label', button.textContent + ' ' + part)
+  }
   for (const button of el('tuning').querySelectorAll('button')) {
-    const key = button.dataset.key as keyof Setup
+    const key = button.dataset.key as keyof typeof choices
     button.setAttribute('aria-pressed', String(button.value === String(setup[key])))
   }
 }
-function group(key: keyof Setup, title: string, hint: string) {
+function group(key: keyof typeof choices, title: string, hint: string) {
   const field = document.createElement('fieldset')
   field.innerHTML = `<legend>${title}</legend><p>${hint}</p>`
   for (const value of choices[key]) {
@@ -358,6 +374,40 @@ group('burnout', 'Burnout', 'Warm for grip. Cold or overheated tires slide.')
 group('psi', 'Tire pressure · psi', 'Lower for bite, higher for less rolling drag.')
 group('drive', 'Final drive', 'Higher ratios pull harder and shift sooner.')
 
+async function commitSetup(change: Promise<boolean>) {
+  garage.inert = true
+  const ok = await change
+  garage.inert = false
+  if (!ok) {
+    tune(driver.state.setup)
+    el('wallet').textContent += ' · Garage refreshed. Check setup and retry.'
+    garage.scrollTop = 0
+  }
+  return ok
+}
+for (const part of parts) {
+  const row = document.createElement('div')
+  row.innerHTML = `<div><strong>${part}</strong><p>${catalog[part]}</p></div><button id="${part}"></button>`
+  el('parts').append(row)
+  el(part).onclick = async () => {
+    if (!driver.state.owned.includes(part)) {
+      if (await commitSetup(driver.buy(part))) {
+        tune(draft)
+        if (book.slips.length) compare()
+      }
+    } else {
+      const fitted = draft.parts ?? []
+      const setup = { ...draft, parts: parts.filter(p => fitted.includes(p) !== (p === part)) }
+      if (await commitSetup(driver.save(setup))) tune(setup)
+    }
+    el(part).focus()
+  }
+}
+el('stock').onclick = async () => {
+  if (await commitSetup(driver.save(stock))) tune(stock)
+  el('stock').focus()
+}
+
 function compare() {
   const a = book.slips[first.selectedIndex]
   const b = book.slips[second.selectedIndex]
@@ -371,6 +421,12 @@ function compare() {
     ['Trap · mph', mph],
     ['¼ mi · s', s => seconds(s.elapsed)],
   ]
+  const canLoad = permitted(a.setup, driver.state.owned)
+  const load = el('load') as HTMLButtonElement
+  load.disabled = !canLoad
+  load.textContent = canLoad ? 'Use A setup' : 'Parts not owned'
+  const upgrades = parts.filter(p => a.setup.parts?.includes(p) || b?.setup.parts?.includes(p))
+  upgrades.forEach((p, i) => metrics.splice(3 + i, 0, [p, s => s.setup.parts?.includes(p) ? 'Fitted' : 'Stock']))
   if (a.race || b?.race) metrics.push(
     ['Event', s => !s.race ? 'Solo' : s.race.dial === null ? 'Heads-up' : 'Bracket'],
     ['Result', s => s.race ? judge(s, s.race.cpu, s.race.dial, s.race.opponentDial ?? undefined).winner : '—'],
@@ -382,11 +438,12 @@ function compare() {
   el('results').innerHTML = `<table><thead><tr><th>Right lane</th><th>A · ${title(a)}</th>
     <th>${b ? 'B · ' + title(b) : ''}</th></tr></thead><tbody>` +
     metrics.map(([name, format], i) =>
-      `<tr class="${b && i < 3 && format(a) !== format(b) ? 'changed' : ''}">
+      `<tr class="${b && i < 3 + upgrades.length && format(a) !== format(b) ? 'changed' : ''}">
         <th>${name}</th><td>${format(a)}</td><td>${b ? format(b) : '—'}</td></tr>`
     ).join('') + '</tbody></table>'
 }
 function openGarage(setup: Setup, mode: Mode = 'Solo', dial: number | null = null) {
+  el('shop').removeAttribute('open')
   eventSelect.value = mode
   dialInput.value = dial === null ? dialInput.defaultValue : seconds(dial)
   eventInfo()
@@ -413,16 +470,26 @@ function openGarage(setup: Setup, mode: Mode = 'Solo', dial: number | null = nul
 }
 first.onchange = second.onchange = compare
 el('load').onclick = () => {
-  tune(book.slips[first.selectedIndex].setup)
-  garage.querySelector('button')!.focus()
+  const setup = book.slips[first.selectedIndex].setup
+  if (!permitted(setup, driver.state.owned)) return
+  tune(setup)
+  garage.querySelector('summary')!.focus()
   garage.scrollTop = 0
 }
-el('tune').onclick = () => openGarage(stock)
-el('night').onclick = () => openGarage(stock, 'Heads-up')
+el('tune').onclick = () => openGarage(driver.state.setup)
+el('night').onclick = () => openGarage(driver.state.setup, 'Heads-up')
 el('compare').onclick = () => openGarage(pass.setup, race.mode, race.dial)
 el('back').onclick = () => garage.close()
-el('stage').onclick = () => {
+el('stage').onclick = async () => {
   if (eventSelect.value === 'Bracket' && !dialInput.reportValidity()) return
+  if (!await commitSetup(driver.save(draft)) || !garage.open) return
   garage.close()
   start(draft, eventSelect.value as Mode, dialInput.valueAsNumber)
+}
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => { el('offline').textContent = 'Ready for offline play' })
+    .catch(() => { el('offline').textContent = 'Offline cache unavailable' })
 }

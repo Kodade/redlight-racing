@@ -6,7 +6,7 @@
 
 Dial in at 12.40 seconds. You are ahead by half a hood at the finish, but your best launch of the night might put you under your dial. Stay in it or lift?
 
-**M3 is playable locally.** See the [race rules and test record](features/race-night/README.md). See the [garage comparisons](features/grip-garage/README.md) and [M1 test record](features/timed-pass/README.md).
+**M4 is playable locally.** See the [career and offline checks](features/local-career/README.md). See the [race rules and test record](features/race-night/README.md). See the [garage comparisons](features/grip-garage/README.md) and [M1 test record](features/timed-pass/README.md).
 
 ## Delivery order
 
@@ -39,6 +39,8 @@ Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. Expand c
 **M2 regression cases** — Change one setting per replay. Check spin time, pressure versus trap speed, gear ratios, cold and overheated launches, immutable clean and foul records, reload and failed storage.
 
 **M3 regression cases** — Replay both lanes with simultaneous and staggered greens. Compare absolute finishes, red lights, breakouts, exact dials, ties, lift estimates and old and new saves. Try a pause with the CPU moving before your green.
+
+**M4 regression cases** — Check payouts, purchases, ownership, stale tabs, bad saves and six single-part traces. Stop the preview and disable networking before reloading and racing again.
 
 **Playtest** — Hold the brake to stage, build RPM with throttle, release to launch and tap to upshift. Support a quick return to the lanes with the same setup. Try a fresh start, pause and resume, failure and immediate retry. Record what felt controllable, what failed and the precise steps to reproduce it. Check frame pacing on real hardware before expanding visual effects.
 

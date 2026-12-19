@@ -6,7 +6,7 @@ Stage, launch and chase a perfect time slip at a grassroots drag strip.
 
 **Single-player** · TypeScript · Vite · Three.js · [MIT](LICENSE)
 
-**M3 · Race night** is playable locally. Run solo or race the blue coupe in the left lane. No published build yet.
+**M4 · Local career** is playable locally. Win Race night, buy parts and race again offline. No published build yet.
 
 ## Run locally
 
@@ -27,6 +27,10 @@ Open **Garage & slips** from home or a finished slip. Pick a burnout, tire press
 
 Choose **Race night** for Heads-up or switch the Event to **Bracket**. Pick a dial close to your usual ET. The slower dial gets the first green. Watch your right column even when the CPU leaves first. After halfway, compare Gas and Lift against your dial. Release ↑ or Throttle to coast. A ↓ marks a projected breakout. See the [rules and playtest](docs/features/race-night/README.md).
 
+Each Heads-up or Bracket win earns 100 game credits. Try Heads-up at 18 psi. In **Garage & slips → Parts counter**, buy a part for 100 credits, then choose **Fit**. Fit, Remove, Restore stock and Stage setup save your garage. Restore stock keeps your purchases. See the [career guide](docs/features/local-career/README.md) for trade-offs and save behavior.
+
+For offline play, run `npm run build` and `npm run preview`. Open the loopback URL and wait for **Ready for offline play** below the hero. Reopen the same URL in the same browser profile, even with the preview stopped.
+
 Clean passes and fouls save automatically in this browser for the current site. When storage is unavailable, keep the tab open to compare runs. See the [garage test record](docs/features/grip-garage/README.md) for repeatable traces and storage limits.
 
 Pause with Escape or Pause. Leaving the window also pauses. Choose Resume and reapply controls. If staged, hold the brake again to restart the clock. Mute and Reduce motion work independently and carry through retries.
@@ -46,7 +50,7 @@ See the [build plan](docs/PLAN.md) for dependencies, the [issue tracker](https:/
 
 Use a one-axis drivetrain model with a fixed clock, torque curve, gear ratios and tire grip. Derive reaction time from green to beam exit and elapsed time from beam exit to finish. Interpolate crossing times within each tick. Convert SI units only at the display boundary.
 
-Planned browser home — `redlight.kodade.com`. Serve a static build and cache local assets for offline play. Keep saves and records on the player's device. No sign-in, multiplayer, telemetry or game server. Bundle runtime resources locally.
+Planned browser home — `redlight.kodade.com`. The production build caches local assets for offline play. Keep saves and records on the player's device. No sign-in, multiplayer, telemetry or game server. Bundle runtime resources locally.
 
 ## Contributing and license
 

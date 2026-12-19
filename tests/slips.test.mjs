@@ -91,3 +91,20 @@ test('race and original version 1 records coexist, malformed opponent data stays
   assert.equal(saved.race.opponentDial, cpuDial)
   assert.ok(Object.isFrozen(saved.race.cpu.setup) && Object.isFrozen(saved.race))
 })
+
+test('fitted parts are immutable on new and restored slips, invalid parts stay untouched', () => {
+  const storage = memory()
+  const parts = ['Cams']
+  const slip = run(3, { ...stock, parts })
+  parts.pop()
+  assert.deepEqual(slip.setup.parts, ['Cams'])
+  assert.ok(Object.isFrozen(slip.setup.parts))
+  logbook(() => storage).add(slip)
+  const raw = JSON.stringify({ ...slip, setup: { ...stock, parts: ['Other'] } })
+  storage.setItem('redlight.slip.invalid', raw)
+  const loaded = logbook(() => storage)
+  assert.equal(loaded.skipped, 1)
+  assert.equal(storage.getItem('redlight.slip.invalid'), raw)
+  assert.ok(Object.isFrozen(loaded.slips[0].setup.parts))
+  assert.deepEqual(loaded.slips[0], slip)
+})

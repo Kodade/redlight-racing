@@ -1,4 +1,4 @@
-import { choices, type Pass } from './pass.ts'
+import { validSetup, type Pass } from './pass.ts'
 import { cpuDial, validDial, type Race } from './race.ts'
 
 const prefix = 'redlight.slip.'
@@ -36,8 +36,7 @@ export function record(pass: Pass, race?: Race): Slip {
 
 function valid(s: Lane) {
   if (s?.version !== 1 || !Number.isSafeInteger(s.saved) || s.saved < 0 || s.saved > 8.64e15) return false
-  if (!choices.burnout.includes(s.setup?.burnout) || !choices.psi.includes(s.setup.psi) ||
-      !choices.drive.includes(s.setup.drive)) return false
+  if (!validSetup(s.setup)) return false
   if (!Number.isFinite(s.reaction) || !Number.isFinite(s.spin) || s.spin < 0) return false
   if (s.reaction < 0) return s.sixty === null && s.speed === null && s.elapsed === null
   return Number.isFinite(s.sixty) && s.sixty! > 0 && Number.isFinite(s.speed) && s.speed! > 0 &&
@@ -67,10 +66,12 @@ export function logbook(open: () => Storage) {
         if (!valid(slip) || !validRace(race)) skipped++
         else {
           if (race) {
+            Object.freeze(race.cpu.setup.parts)
             Object.freeze(race.cpu.setup)
             Object.freeze(race.cpu)
             Object.freeze(race)
           }
+          Object.freeze(slip.setup.parts)
           Object.freeze(slip.setup)
           slips.push(Object.freeze(slip))
         }

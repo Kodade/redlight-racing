@@ -2,7 +2,7 @@
 
 ![Redlight Racing. A red, twin-striped coupe lifts its front wheels at a local drag strip.](assets/brand/repo-header.png)
 
-The setting is a small-town drag strip just after sundown. Warm floodlights hit the chrome, the rear tires wrinkle and the timing booth hands back a strip of cream paper. Use this guide for the game and landing page. The M0 scene is a development preview.
+The setting is a small-town drag strip just after sundown. Warm floodlights hit the chrome, the rear tires wrinkle and the timing booth hands back a strip of cream paper. Use this guide for the game and landing page. The live M1 scene uses the right lane.
 
 ## Identity
 

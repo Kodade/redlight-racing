@@ -6,7 +6,7 @@
 
 Dial in at 12.40 seconds. You are ahead by half a hood at the finish, but your best launch of the night might put you under your dial. Stay in it or lift?
 
-Start with **one timed pass**. Stage one car, launch from a working tree, shift and print a repeatable quarter-mile slip. Detect a red light and retry immediately. Use simple geometry until the central interaction is convincing. Collect a reproducible playtest before adding content.
+**M1 is playable locally.** See the [test record and remaining checks](features/timed-pass/README.md). Dial-ins and breakouts belong to M3.
 
 ## Delivery order
 

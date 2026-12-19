@@ -6,29 +6,11 @@ Stage, launch and chase a perfect time slip at a grassroots drag strip.
 
 **Single-player** · TypeScript · Vite · Three.js · [MIT](LICENSE)
 
-> **Development status — M0**
-> The starter scene and automated checks are ready. Gameplay below is the design for upcoming milestones. There is no published build yet.
+**M1 · One timed pass** is playable locally. One coupe, one lane and a fresh slip after every run. No published build yet.
 
-Dial in at 12.40 seconds. You are ahead by half a hood at the finish, but your best launch of the night might put you under your dial. Stay in it or lift?
+## Run locally
 
-## How a session plays
-
-1. Warm up the tires, roll into the beams and stage a fictional street car under the lights.
-2. Watch the tree, pick launch RPM and balance grip against wheelspin. Shift through the quarter mile.
-3. Read a time slip with reaction time, 60-foot split, elapsed time and trap speed. Compare runs after changing one setup variable.
-4. Practice in test and tune, race heads-up or enter a staggered bracket against a local computer opponent. A pass quicker than the dial-in is a breakout.
-
-## Feel and controls
-
-See the [design guide](DESIGN.md) for the [staging lights, tachometer and timing slip](assets/brand/race-instruments.png), landing page and [share image](public/redlight-racing-social.png).
-
-Capture dusk at a small-town strip. Frame the tree against concrete barriers and tire smoke, then let the engine note, timing boards and printed slip tell the story. Keep the lights readable without relying on color alone.
-
-**Proposed controls** — Hold the brake to stage, build RPM with throttle, release to launch and tap to upshift. Support a quick return to the lanes with the same setup.
-
-## Run the scaffold
-
-Use Node.js 24 LTS and npm. Open the local URL printed by Vite. From the repository root run
+Use Node.js 24 LTS and npm. Open the URL printed by Vite in a WebGL 2 browser.
 
 ```sh
 npm ci
@@ -37,11 +19,13 @@ npm run dev
 scripts/accept.sh
 ```
 
-`npm test` runs Node tests, `npm run lint` checks types and `npm run build` writes static files to `dist/`. Use `npm run preview` to inspect that build.
+Choose **Go to staging**. Hold Space for half a second to stage, then hold ↑ to build revs. Three ambers fall half a second apart. Release Space on GO and keep ↑ down. Tap either Shift key at each SHIFT cue (6,100 RPM). On a phone hold Brake and Throttle together, lift the brake thumb on GO and use it to tap Shift.
 
-## First playable build
+The right column is yours. Clearing the beam before green prints a negative reaction and ends the run. A clean slip measures elapsed time from beam exit, with trap speed averaged over the final 66 feet. Choose **Run again** to retry.
 
-Stage one car, launch from a working tree, shift and print a repeatable quarter-mile slip. Detect a red light and retry immediately.
+Pause with Escape or Pause. Leaving the window also pauses. Choose Resume and reapply controls. If staged, hold the brake again to restart the clock. Mute and Reduce motion work independently and carry through retries.
+
+See the [M1 test record](docs/features/timed-pass/README.md) and [design guide](DESIGN.md). `npm test` runs Node tests, `npm run lint` checks types and `npm run build` writes static files to `dist/`. Use `npm run preview` to inspect that build.
 
 ## Roadmap
 

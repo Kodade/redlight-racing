@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Race, cpuDial, judge } from '../src/game/race.ts'
+import { hz } from '../src/game/pass.ts'
 import { record } from '../src/game/slips.ts'
 
 const clean = (elapsed, reaction = 0.25) => ({ elapsed, reaction })
@@ -100,4 +101,24 @@ test('reject invalid dials, stage together after aborted staging, finish CPU on 
   race.advance(2.5)
   assert.ok(p.foul && race.done && race.cpu.finishTime)
   assert.equal(record(p, race).elapsed, null)
+})
+
+test('every bracket dial lights both trees on the first tick at or after each edge', () => {
+  const cpuMs = Math.round(cpuDial * 1000)
+  for (let ms = 10000; ms <= 20000; ms++) {
+    const race = new Race(undefined, 'Bracket', ms / 1000)
+    race.player.brake = true
+    race.advance(0.5)
+    for (const lane of [race.player, race.cpu]) {
+      const delayMs = Math.max(0, lane === race.player ? cpuMs - ms : ms - cpuMs)
+      assert.ok(Math.abs(lane.green - (3000 + delayMs) / 1000) < 1e-9)
+      for (let lamp = 0; lamp <= 3; lamp++) {
+        const edge = Math.ceil((1500 + delayMs + lamp * 500) * hz / 1000)
+        lane.advance((edge - 1) / hz)
+        assert.equal(lane.lamp, lamp - 1, `early lamp ${lamp} at ${ms} ms`)
+        lane.step()
+        assert.equal(lane.lamp, lamp, `late lamp ${lamp} at ${ms} ms`)
+      }
+    }
+  }
 })

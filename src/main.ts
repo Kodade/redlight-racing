@@ -386,8 +386,9 @@ function compare() {
         <th>${name}</th><td>${format(a)}</td><td>${b ? format(b) : '—'}</td></tr>`
     ).join('') + '</tbody></table>'
 }
-function openGarage(setup: Setup, mode: Mode = 'Solo') {
+function openGarage(setup: Setup, mode: Mode = 'Solo', dial: number | null = null) {
   eventSelect.value = mode
+  dialInput.value = dial === null ? dialInput.defaultValue : seconds(dial)
   eventInfo()
   tune(setup)
   const { slips, available, skipped } = book
@@ -418,7 +419,7 @@ el('load').onclick = () => {
 }
 el('tune').onclick = () => openGarage(stock)
 el('night').onclick = () => openGarage(stock, 'Heads-up')
-el('compare').onclick = () => openGarage(pass.setup, race.mode)
+el('compare').onclick = () => openGarage(pass.setup, race.mode, race.dial)
 el('back').onclick = () => garage.close()
 el('stage').onclick = () => {
   if (eventSelect.value === 'Bracket' && !dialInput.reportValidity()) return

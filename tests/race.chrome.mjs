@@ -78,6 +78,21 @@ async function check(width, height, mobile) {
     await shot(mode)
   }
   const settings = await read('pair.textContent')
+  const activeDial = mobile ? '11.400' : '11.850'
+  for (const cancel of ['Back', 'Escape']) {
+    await click('compare')
+    await read(`dialIn.value = '${cancel === 'Back' ? '1' : '12.345'}'
+      dialIn.dispatchEvent(new Event('input'))`)
+    if (cancel === 'Back') await click('back')
+    else await press('Escape')
+    await until('!garage.open && modal.open')
+    await click('compare')
+    assert.equal(await read('document.getElementById("event").value'), 'Bracket')
+    assert.equal(await read('dialIn.value'), activeDial)
+    assert.ok(await read('dialIn.validity.valid'))
+    await shot('reopen-' + cancel)
+    await click('back')
+  }
   await click('again')
   assert.equal(await read('pair.textContent'), settings)
   if (mobile) {
@@ -106,6 +121,14 @@ async function check(width, height, mobile) {
   assert.equal(await read('heading.textContent'), 'CPU wins')
   assert.ok(await read('slip.innerText.includes("FOUL")'))
   await shot('red')
+  await click('leave')
+  for (const [button, mode] of [['night', 'Heads-up'], ['tune', 'Solo']]) {
+    await click(button)
+    assert.equal(await read('document.getElementById("event").value'), mode)
+    assert.equal(await read('dialIn.value'), '11.800')
+    await click('back')
+  }
+  console.log(width, 'Back, Escape, retry and fresh defaults passed', activeDial)
   await reload()
   await click('tune')
   assert.ok(await read('results.innerText.includes("Bracket") && results.innerText.includes("FOUL")'))

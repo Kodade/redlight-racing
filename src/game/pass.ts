@@ -82,7 +82,8 @@ export class Pass {
   get lamp() {
     if (this.foul) return 4
     if (this.greenTick === null) return -1
-    const left = (this.greenTick - this.ticks) / hz
+    // Ignore tick rounding noise for lamps only. RT uses the fractional green.
+    const left = Math.ceil(this.greenTick - this.ticks - 1e-8) / hz
     return left > 1.5 ? -1 : left > 1 ? 0 : left > 0.5 ? 1 : left > 0 ? 2 : 3
   }
   get canShift() {

@@ -1,7 +1,8 @@
 import { choices, type Pass } from './pass.ts'
+import { cpuDial, validDial, type Race } from './race.ts'
 
 const prefix = 'redlight.slip.'
-export function record(pass: Pass) {
+function lane(pass: Pass) {
   if (!pass.done) throw new Error('Pass in progress')
   return Object.freeze({
     version: 1,
@@ -14,9 +15,26 @@ export function record(pass: Pass) {
     spin: pass.wheelspin,
   })
 }
-export type Slip = ReturnType<typeof record>
+type Lane = ReturnType<typeof lane>
+export type Slip = Lane & {
+  readonly race?: {
+    readonly cpu: Lane
+    readonly dial: number | null
+    readonly opponentDial: number | null
+  }
+}
 
-function valid(s: Slip) {
+export function record(pass: Pass, race?: Race): Slip {
+  const result = lane(pass)
+  if (!race?.cpu) return result
+  const opponentDial = race.dial === null ? null : cpuDial
+  return Object.freeze({
+    ...result,
+    race: Object.freeze({ cpu: lane(race.cpu), dial: race.dial, opponentDial }),
+  })
+}
+
+function valid(s: Lane) {
   if (s?.version !== 1 || !Number.isSafeInteger(s.saved) || s.saved < 0 || s.saved > 8.64e15) return false
   if (!choices.burnout.includes(s.setup?.burnout) || !choices.psi.includes(s.setup.psi) ||
       !choices.drive.includes(s.setup.drive)) return false
@@ -24,6 +42,13 @@ function valid(s: Slip) {
   if (s.reaction < 0) return s.sixty === null && s.speed === null && s.elapsed === null
   return Number.isFinite(s.sixty) && s.sixty! > 0 && Number.isFinite(s.speed) && s.speed! > 0 &&
     Number.isFinite(s.elapsed) && s.elapsed! > s.sixty!
+}
+
+function validRace(race: Slip['race']) {
+  if (race === undefined) return true
+  if (!valid(race?.cpu)) return false
+  if (race.dial === null) return race.opponentDial === null
+  return validDial(race.dial) && race.opponentDial !== null && validDial(race.opponentDial)
 }
 
 // Append one key per run. Never rewrite the collection on load or repair.
@@ -38,8 +63,14 @@ export function logbook(open: () => Storage) {
       if (!key?.startsWith(prefix)) continue
       try {
         const slip = JSON.parse(storage.getItem(key)!)
-        if (!valid(slip)) skipped++
+        const race = slip?.race
+        if (!valid(slip) || !validRace(race)) skipped++
         else {
+          if (race) {
+            Object.freeze(race.cpu.setup)
+            Object.freeze(race.cpu)
+            Object.freeze(race)
+          }
           Object.freeze(slip.setup)
           slips.push(Object.freeze(slip))
         }

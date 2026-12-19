@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { Race, cpuDial } from '../src/game/race.ts'
 import { Pass, stock } from '../src/game/pass.ts'
 import { record, logbook } from '../src/game/slips.ts'
 
@@ -65,4 +66,28 @@ test('blocked storage and quota failure keep slips in memory', () => {
     assert.equal(book.add(slip), false)
     assert.deepEqual(book.slips, [slip])
   }
+})
+
+test('race and original version 1 records coexist, malformed opponent data stays untouched', () => {
+  const store = memory()
+  const book = logbook(() => store)
+  const solo = run(3)
+  book.add(solo)
+  const race = new Race(stock, 'Bracket', 12)
+  race.player.brake = race.player.throttle = true
+  race.advance(3)
+  race.player.brake = false
+  race.advance(40)
+  const slip = record(race.player, race)
+  book.add(slip)
+  const bad = JSON.stringify({ ...slip, race: { ...slip.race, opponentDial: 99 } })
+  store.setItem('redlight.slip.bad', bad)
+  const loaded = logbook(() => store)
+  assert.equal(loaded.skipped, 1)
+  assert.equal(store.getItem('redlight.slip.bad'), bad)
+  assert.deepEqual(loaded.slips.find(s => !s.race), solo)
+  const saved = loaded.slips.find(s => s.race)
+  assert.deepEqual(saved, slip)
+  assert.equal(saved.race.opponentDial, cpuDial)
+  assert.ok(Object.isFrozen(saved.race.cpu.setup) && Object.isFrozen(saved.race))
 })

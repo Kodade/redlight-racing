@@ -1,5 +1,6 @@
-import { Pass, engine, choices, stock, type Setup } from './game/pass.ts'
-import { feetToMeters } from './game/geometry.ts'
+import { Race, judge, breakout, cpuDial, validDial, type Mode } from './game/race.ts'
+import { engine, choices, stock, type Setup } from './game/pass.ts'
+import { feetToMeters, finish } from './game/geometry.ts'
 import { logbook, record, type Slip } from './game/slips.ts'
 import { strip } from './strip.ts'
 import { motor } from './sound.ts'
@@ -40,7 +41,8 @@ for (let i = 0; i * 200 <= engine.redline; i++) {
 }
 el('gauge').innerHTML += '<path id="needle" d="M100 95L193 100L100 105Z" fill="#ff392f"/>'
 
-let pass = new Pass()
+let race = new Race()
+let pass = race.player
 let origin = 0
 let running = false
 let animation = 0
@@ -78,6 +80,8 @@ function guidance(shift: boolean) {
   if (pass.foul) return 'FOUL'
   if (pass.done) return 'Finish'
   if (pass.released) {
+    if (race.dial !== null && pass.distance >= finish / 2 && pass.speed > 10)
+      return shift ? 'SHIFT' : pass.throttle ? 'Stay in or lift?' : 'Coasting'
     if (!pass.throttle) return 'Hold throttle'
     if (shift) return 'SHIFT'
     if (pass.exit === null) return pass.lamp === 3 ? 'GO' : 'Rolling…'
@@ -90,12 +94,32 @@ function guidance(shift: boolean) {
   return 'Staged · Build revs'
 }
 
+function board() {
+  const { cpu, dial } = race
+  if (!cpu) return
+  const gap = (pass.distance - cpu.distance) / feetToMeters(1)
+  el('gap').textContent = cpu.done ? 'CPU finished' : pass.done ? 'Waiting for CPU' :
+    !pass.released && !cpu.released ? startOrder(dial) :
+    Math.abs(gap) < 0.05 ? 'Even' : `${Math.abs(gap).toFixed(1)} ft ${gap > 0 ? 'ahead' : 'behind'}`
+  if (pass.done) el('pace').textContent = ''
+  if (dial === null || pass.done || pass.distance < finish / 2) return
+  const estimate = (power: boolean) => {
+    const et = race.project(power)
+    return et === null ? '—' : seconds(et) + (et < dial ? '↓' : '')
+  }
+  el('pace').textContent = `Est. s · Gas ${estimate(true)} / Lift ${estimate(false)}`
+}
+
 function render() {
-  draw?.(pass, reduced)
+  draw?.(pass, reduced, race.cpu)
+  board()
   const shift = pass.canShift && pass.rpm >= engine.shift
-  rows.forEach((row, i) =>
-    row.classList.toggle('lit', i === 0 ? pass.preStage : i === 1 ? pass.staged : pass.lamp === i - 2),
-  )
+  el('tree').classList.toggle('downtrack', !!race.cpu && pass.exit !== null && race.cpu.exit !== null)
+  rows.forEach((row, i) => {
+    const active = (p: typeof pass) => i === 0 ? p.preStage : i === 1 ? p.staged : p.lamp === i - 2
+    row.classList.toggle('lit', active(pass))
+    row.classList.toggle('cpu', !!race.cpu && active(race.cpu))
+  })
   const message = guidance(shift)
   if (el('cue').textContent !== message) el('cue').textContent = message
   el('cue').className = pass.foul ? 'foul' : shift ? 'amber' : message.startsWith('GO') ? 'go' : ''
@@ -114,63 +138,75 @@ function render() {
 }
 
 function advance() {
-  if (running && !rearm) pass.advance((performance.now() - origin) / 1000)
+  if (running && !rearm) race.advance((performance.now() - origin) / 1000)
 }
 function frame() {
   if (!running) return
   advance()
-  if (pass.done) return stop()
+  if (race.done) return stop()
   render()
   animation = requestAnimationFrame(frame)
 }
 function stop() {
   if (!running) return
   advance()
-  if (pass.done) render()
+  if (race.done) render()
   running = false
   cancelAnimationFrame(animation)
   audio?.update(0, false)
   inputs.clear()
   rearm ||= pass.brake && !pass.released
   pass.brake = pass.throttle = false
-  el('resume').hidden = pass.done
-  el('heading').textContent = pass.foul ? 'FOUL' : pass.done ? 'Clean pass' : 'Paused'
+  el('resume').hidden = race.done
+  el('heading').textContent = pass.foul ? 'FOUL' : race.done ? 'Clean pass' : 'Paused'
   el('reason').textContent = pass.foul
     ? 'You cleared the beam before green. Hold the brake longer.'
-    : pass.done
+    : race.done
       ? ''
       : rearm
         ? 'Resume, then hold the brake to restart the clock. Reapply throttle.'
         : 'Resume and reapply the pedals.'
-  el('slip').hidden = !pass.done
-  el('compare').hidden = el('saveStatus').hidden = !pass.done
-  if (pass.done) {
-    const slip = record(pass)
+  el('slip').hidden = !race.done
+  el('compare').hidden = el('saveStatus').hidden = !race.done
+  if (race.done) {
+    const slip = record(pass, race)
     const saved = book.add(slip)
     if (!saved) temporary++
     el('saveStatus').textContent = saved ? 'Saved on this device' : 'Save failed · This session only'
+    if (slip.race) {
+      const { cpu, dial } = slip.race
+      const { winner, reason } = judge(slip, cpu, dial)
+      el('heading').textContent = winner
+      el('reason').textContent = reason
+    }
     el('slip').innerHTML =
-      paper('Right lane', reaction(slip), seconds(slip.sixty), mph(slip), seconds(slip.elapsed)) +
+      (slip.race ? racePaper(slip) : paper('Right lane', reaction(slip), seconds(slip.sixty), mph(slip), seconds(slip.elapsed))) +
       `<footer>${slip.setup.burnout} · ${slip.setup.psi} psi · ${slip.setup.drive.toFixed(2)} drive<br>
         Wheelspin ${seconds(slip.spin)} s</footer>`
   }
   modal.showModal()
-  el(pass.done ? 'again' : 'resume').focus()
+  el(race.done ? 'again' : 'resume').focus()
 }
 function resume() {
   modal.close()
   lane.tabIndex = -1
   lane.focus()
   enableAudio()
-  origin = performance.now() - pass.time * 1000
+  origin = performance.now() - race.time * 1000
   running = true
   frame()
 }
-function start(setup: Setup) {
+function start(setup: Setup, mode: Mode = 'Solo', dial?: number) {
   el('home').hidden = true
   lane.hidden = false
   draw ??= strip(document.querySelector('canvas')!)
-  pass = new Pass(setup)
+  race = new Race(setup, mode, dial)
+  pass = race.player
+  el('rival').hidden = el('board').hidden = !race.cpu
+  el('pair').textContent = race.dial === null ? 'Heads-up · CPU vs You' :
+    `CPU ${seconds(cpuDial)} · You ${seconds(race.dial)} s`
+  el('pace').textContent = race.dial === null ? '' : '↓ Under dial · Lift off throttle'
+
   rearm = false
   resume()
 }
@@ -185,7 +221,7 @@ function leave() {
   el('enter').focus()
 }
 el('enter').onclick = () => start(stock)
-el('again').onclick = () => start(pass.setup)
+el('again').onclick = () => start(pass.setup, race.mode, race.dial ?? undefined)
 el('resume').onclick = resume
 el('exit').onclick = el('leave').onclick = leave
 el('pause').onclick = stop
@@ -209,7 +245,7 @@ function control(source: string, action?: string) {
   pass.brake = held.includes('brake') && !pass.released
   pass.throttle = held.includes('throttle')
   if (rearm && pass.brake) {
-    origin = performance.now() - pass.time * 1000
+    origin = performance.now() - race.time * 1000
     rearm = false
   }
 }
@@ -267,6 +303,36 @@ const second = document.querySelector<HTMLSelectElement>('#second')!
 const seconds = (value: number | null) => value === null ? '—' : value.toFixed(3)
 const reaction = (s: Slip) => (s.reaction < 0 ? '−' : '+') + seconds(Math.abs(s.reaction))
 const mph = (s: Slip) => s.speed === null ? '—' : (s.speed / 0.44704).toFixed(2)
+function racePaper(s: Slip) {
+  const { cpu, dial, opponentDial } = s.race!
+  const status = (lane: Slip, d: number | null) =>
+    lane.reaction < 0 ? 'FOUL' : breakout(lane, d) ? 'Breakout' : 'Clean'
+  const lines = [
+    ['Result', status(cpu, opponentDial), status(s, dial)],
+    ['RT · s', reaction(cpu), reaction(s)],
+    ['60 ft · s', seconds(cpu.sixty), seconds(s.sixty)],
+    ['Trap · mph', mph(cpu), mph(s)],
+    ['ET · s', seconds(cpu.elapsed), seconds(s.elapsed)],
+  ]
+  if (dial !== null) lines.unshift(['Dial · s', seconds(opponentDial), seconds(dial)])
+  return `<table><thead><tr><th>${dial === null ? 'Heads-up' : 'Bracket'}</th><th>CPU</th><th>You</th></tr></thead>
+    <tbody>${lines.map(([name, a, b]) => `<tr><th>${name}</th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`
+}
+
+function startOrder(dial: number | null) {
+  if (dial === null || dial === cpuDial) return 'Same green'
+  return `${dial > cpuDial ? 'You' : 'CPU'} first · ${seconds(Math.abs(dial - cpuDial))} s`
+}
+const eventSelect = el('event') as HTMLSelectElement
+const dialInput = el('dialIn') as HTMLInputElement
+function eventInfo() {
+  el('bracket').hidden = eventSelect.value !== 'Bracket'
+  dialInput.setCustomValidity(validDial(dialInput.valueAsNumber) ? '' : 'Enter 10–20 s, up to 3 decimals')
+  el('handicap').textContent = `CPU dial ${seconds(cpuDial)} s · ` +
+    (dialInput.validity.valid ? startOrder(dialInput.valueAsNumber) : 'Enter 10–20 s, up to 3 decimals')
+}
+eventSelect.onchange = dialInput.oninput = eventInfo
+
 let draft = stock
 function tune(setup: Setup) {
   draft = setup
@@ -305,7 +371,14 @@ function compare() {
     ['Trap · mph', mph],
     ['¼ mi · s', s => seconds(s.elapsed)],
   ]
-  const title = (s: Slip) => s.reaction < 0 ? 'FOUL' : 'Clean'
+  if (a.race || b?.race) metrics.push(
+    ['Event', s => !s.race ? 'Solo' : s.race.dial === null ? 'Heads-up' : 'Bracket'],
+    ['Result', s => s.race ? judge(s, s.race.cpu, s.race.dial, s.race.opponentDial ?? undefined).winner : '—'],
+    ['Dial · s', s => seconds(s.race?.dial ?? null)],
+    ['CPU dial', s => seconds(s.race?.opponentDial ?? null)],
+    ['CPU ET · s', s => seconds(s.race?.cpu.elapsed ?? null)],
+  )
+  const title = (s: Slip) => s.reaction < 0 ? 'FOUL' : breakout(s, s.race?.dial ?? null) ? 'Under' : 'Clean'
   el('results').innerHTML = `<table><thead><tr><th>Right lane</th><th>A · ${title(a)}</th>
     <th>${b ? 'B · ' + title(b) : ''}</th></tr></thead><tbody>` +
     metrics.map(([name, format], i) =>
@@ -313,7 +386,10 @@ function compare() {
         <th>${name}</th><td>${format(a)}</td><td>${b ? format(b) : '—'}</td></tr>`
     ).join('') + '</tbody></table>'
 }
-function openGarage(setup: Setup) {
+function openGarage(setup: Setup, mode: Mode = 'Solo', dial: number | null = null) {
+  eventSelect.value = mode
+  dialInput.value = dial === null ? dialInput.defaultValue : seconds(dial)
+  eventInfo()
   tune(setup)
   const { slips, available, skipped } = book
   el('historyStatus').textContent = [
@@ -342,9 +418,11 @@ el('load').onclick = () => {
   garage.scrollTop = 0
 }
 el('tune').onclick = () => openGarage(stock)
-el('compare').onclick = () => openGarage(pass.setup)
+el('night').onclick = () => openGarage(stock, 'Heads-up')
+el('compare').onclick = () => openGarage(pass.setup, race.mode, race.dial)
 el('back').onclick = () => garage.close()
 el('stage').onclick = () => {
+  if (eventSelect.value === 'Bracket' && !dialInput.reportValidity()) return
   garage.close()
-  start(draft)
+  start(draft, eventSelect.value as Mode, dialInput.valueAsNumber)
 }

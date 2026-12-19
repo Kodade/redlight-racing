@@ -615,3 +615,45 @@ footer {
   margin: 8px 0 0;
   font-size: 16px;
 }
+
+.cpu:before {
+  background: var(--light);
+  box-shadow: 0 0 12px var(--light), inset 0 0 7px white;
+  border-color: white;
+}
+#rival {
+  float: left;
+  color: var(--paper);
+}
+#board {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  border-top: 2px solid var(--red);
+  padding: 8px 12px;
+  font: bold clamp(13px, 2vw, 16px)/1.4 monospace;
+  text-align: center;
+  white-space: nowrap;
+}
+#gap { color: var(--blue); }
+#pace { color: var(--amber); }
+#dialIn {
+  min-height: 48px;
+  width: 112px;
+  font: bold 18px monospace;
+}
+#slip:has(table) {
+  font-size: clamp(13px, 3.7vw, 16px);
+  padding: 12px;
+}
+#slip table { margin-top: 8px; }
+#slip tbody tr:last-child { font-size: 1.2em; }
+@media (max-height: 530px) {
+  #board { font-size: 11px; padding: 2px 4px; }
+}
+@media (max-width: 719px) {
+  #tree.downtrack { min-width: 108px; }
+  #tree.downtrack .row:not(.lit):not(.cpu) { display: none; }
+}

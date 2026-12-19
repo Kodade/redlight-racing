@@ -7,9 +7,7 @@ Orchestrate Redlight Racing in Kodade/redlight-racing. Work only in this checkou
 Read AGENTS.md, README.md, DESIGN.md, docs/PLAN.md and the current GitHub issues.
 Use the artwork and instrument symbols listed in DESIGN.md. Drive the tree, tachometer and slip from the simulation. The illustrated values are examples.
 Verify the branch and run scripts/accept.sh before editing. Install dependencies with npm ci first.
-Start with the first unfinished milestone. At handoff it is M1, One timed pass.
-
-Stage one car, launch from a working tree, shift and print a repeatable quarter-mile slip. Detect a red light and retry immediately.
+M1 is playable locally. Review docs/features/timed-pass/README.md and repeat its checks before integration. Keep later features out of this milestone.
 
 Replay a known launch at two render rates. Check an early red light, a late clean start, 60 ft and 1,320 ft crossings, and the independence of reaction and elapsed time.
 

@@ -1,21 +1,257 @@
-import * as THREE from 'three'
+import { Pass, engine } from './game/pass.ts'
+import { feetToMeters } from './game/geometry.ts'
+import { strip } from './strip.ts'
+import { motor } from './sound.ts'
 
-const canvas = document.querySelector('canvas')!
-
-const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
-const scene = new THREE.Scene()
-const camera = new THREE.OrthographicCamera(-2.6, 2.6, 2.6, -2.6, 0.1, 20)
-camera.position.z = 6
-
-const lights = [0xfffce3, 0xfffce3, 0xffae36, 0xffae36, 0xffae36, 0x277051, 0xff5141]
-for (const x of [-0.4, 0.4]) {
-  lights.forEach((color, row) => {
-    const bulb = new THREE.Mesh(
-      new THREE.CircleGeometry(row < 2 ? 0.11 : 0.25, 32),
-      new THREE.MeshBasicMaterial({ color }),
-    )
-    bulb.position.set(x, 2.04 - row * 0.68, 0)
-    scene.add(bulb)
-  })
+const el = (id: string) => document.getElementById(id)!
+const lane = el('lane')
+const modal = document.querySelector('dialog')!
+const rows = [...document.querySelectorAll('.row')]
+const icon = (id: string, file = 'controls') =>
+  `<svg width="24" height="24" aria-hidden="true"><use href="/icons/${file}.svg#${id}"/></svg>`
+for (const button of document.querySelectorAll<HTMLElement>('[data-icon]')) {
+  const name = button.dataset.icon!
+  button.insertAdjacentHTML(
+    'afterbegin',
+    icon(name, ['shift', 'grip'].includes(name) ? 'instruments' : 'controls'),
+  )
 }
-renderer.render(scene, camera)
+function paper(label: string, rt: string, split: string, speed: string, et: string) {
+  return (
+    `<small>${icon('slip', 'instruments')} ${label}</small><dl>` +
+    [
+      ['Reaction', rt, 's'],
+      ['60 ft', split, 's'],
+      ['Trap', speed, 'mph'],
+      ['¼ mile', et, 's'],
+    ]
+      .map(([name, value, unit]) => `<dt>${name}</dt><dd>${value} ${unit}</dd>`)
+      .join('') +
+    '</dl>'
+  )
+}
+el('sample').innerHTML = paper('Sample slip', '+0.042', '1.852', '118.02', '12.014')
+const angle = (rpm: number) => 180 * (rpm / engine.redline - 1)
+for (let i = 0; i * 200 <= engine.redline; i++) {
+  const rpm = i * 200
+  el('gauge').innerHTML +=
+    `<path transform="rotate(${angle(rpm)} 100 100)" d="M${i % 5 ? 185 : 177} 100H196" stroke="${rpm >= engine.shift ? '#ff7267' : '#fff0d6'}" stroke-width="4"/>`
+}
+el('gauge').innerHTML += '<path id="needle" d="M100 95L193 100L100 105Z" fill="#ff392f"/>'
+
+let pass = new Pass()
+let origin = 0
+let running = false
+let animation = 0
+let rearm = false
+let draw: ReturnType<typeof strip> | undefined
+let audio: ReturnType<typeof motor> | undefined
+let muted = false
+let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+function settings() {
+  el('sound').innerHTML = icon(muted ? 'muted' : 'sound') + (muted ? 'Unmute' : 'Mute')
+  el('motion').setAttribute('aria-pressed', String(reduced))
+  if (muted) audio?.update(0, false)
+}
+settings()
+function enableAudio() {
+  if (!muted && window.AudioContext) {
+    audio ??= motor()
+    void audio.start()
+  }
+}
+el('sound').onclick = () => {
+  muted = !muted
+  settings()
+  lane.focus()
+  enableAudio()
+}
+el('motion').onclick = () => {
+  reduced = !reduced
+  settings()
+  lane.focus()
+}
+
+function guidance(shift: boolean) {
+  if (rearm) return 'Hold brake to continue'
+  if (pass.foul) return 'FOUL'
+  if (pass.done) return 'Finish'
+  if (pass.released) {
+    if (!pass.throttle) return 'Hold throttle'
+    if (shift) return 'SHIFT'
+    if (pass.exit === null) return pass.lamp === 3 ? 'GO' : 'Rolling…'
+    return 'Full throttle'
+  }
+  if (!pass.brake) return 'Hold brake to stage'
+  if (!pass.staged) return 'Staging…'
+  if (pass.lamp === 3) return 'GO · Release brake'
+  if (pass.lamp >= 0) return `${3 - pass.lamp} · Hold brake`
+  return 'Staged · Build revs'
+}
+
+function render() {
+  draw?.(pass, reduced)
+  const shift = pass.canShift && pass.rpm >= engine.shift
+  rows.forEach((row, i) =>
+    row.classList.toggle('lit', i === 0 ? pass.preStage : i === 1 ? pass.staged : pass.lamp === i - 2),
+  )
+  const message = guidance(shift)
+  if (el('cue').textContent !== message) el('cue').textContent = message
+  el('cue').className = pass.foul ? 'foul' : shift ? 'amber' : message.startsWith('GO') ? 'go' : ''
+  el('shift').classList.toggle('amber', shift)
+  el('brake').classList.toggle('pressed', pass.brake)
+  el('throttle').classList.toggle('pressed', pass.throttle)
+  el('grip').classList.toggle('spin', pass.spin)
+  el('grip').lastChild!.textContent = pass.spin ? 'Spin' : 'Grip'
+  el('gear').textContent = String(pass.gear)
+  el('rpm').textContent = String(Math.round(pass.rpm))
+  el('needle').setAttribute('transform', `rotate(${angle(pass.rpm)} 100 100)`)
+  el('distance').textContent =
+    Math.min(1320, Math.max(0, Math.floor(pass.distance / feetToMeters(1)))) + ' FT'
+  el('clock').textContent = pass.foul ? '— s' : (pass.elapsed ?? 0).toFixed(3) + ' s'
+  if (!muted) audio?.update(pass.rpm, pass.spin)
+}
+
+function advance() {
+  if (running && !rearm) pass.advance((performance.now() - origin) / 1000)
+}
+function frame() {
+  if (!running) return
+  advance()
+  if (pass.done) return stop()
+  render()
+  animation = requestAnimationFrame(frame)
+}
+function stop() {
+  if (!running) return
+  advance()
+  if (pass.done) render()
+  running = false
+  cancelAnimationFrame(animation)
+  audio?.update(0, false)
+  inputs.clear()
+  rearm ||= pass.brake && !pass.released
+  pass.brake = pass.throttle = false
+  el('resume').hidden = pass.done
+  el('heading').textContent = pass.foul ? 'FOUL' : pass.done ? 'Clean pass' : 'Paused'
+  el('reason').textContent = pass.foul
+    ? 'You cleared the beam before green. Hold the brake longer.'
+    : pass.done
+      ? ''
+      : rearm
+        ? 'Resume, then hold the brake to restart the clock. Reapply throttle.'
+        : 'Resume and reapply the pedals.'
+  el('slip').hidden = !pass.done
+  if (pass.done) {
+    const rt = pass.reaction!
+    el('slip').innerHTML = paper(
+      'Right lane',
+      (rt < 0 ? '−' : '+') + Math.abs(rt).toFixed(3),
+      pass.sixty === null ? '—' : (pass.sixty - pass.exit!).toFixed(3),
+      pass.trapSpeed === null ? '—' : (pass.trapSpeed / 0.44704).toFixed(2),
+      pass.finishTime === null ? '—' : pass.elapsed!.toFixed(3),
+    )
+  }
+  modal.showModal()
+  el(pass.done ? 'again' : 'resume').focus()
+}
+function resume() {
+  modal.close()
+  lane.tabIndex = -1
+  lane.focus()
+  enableAudio()
+  origin = performance.now() - pass.time * 1000
+  running = true
+  frame()
+}
+function start() {
+  el('home').hidden = true
+  lane.hidden = false
+  draw ??= strip(document.querySelector('canvas')!)
+  pass = new Pass()
+  rearm = false
+  resume()
+}
+function leave() {
+  running = false
+  cancelAnimationFrame(animation)
+  inputs.clear()
+  audio?.update(0, false)
+  modal.close()
+  lane.hidden = true
+  el('home').hidden = false
+  el('enter').focus()
+}
+el('enter').onclick = el('again').onclick = start
+el('resume').onclick = resume
+el('exit').onclick = el('leave').onclick = leave
+el('pause').onclick = stop
+modal.oncancel = (e) => e.preventDefault()
+window.onblur = stop
+document.onvisibilitychange = () => {
+  if (document.hidden) stop()
+}
+
+const inputs = new Map<string, string>()
+function control(source: string, action?: string) {
+  if (!running) return
+  advance()
+  if (action === 'shift') {
+    pass.shift()
+    return
+  }
+  if (action) inputs.set(source, action)
+  else inputs.delete(source)
+  const held = [...inputs.values()]
+  pass.brake = held.includes('brake') && !pass.released
+  pass.throttle = held.includes('throttle')
+  if (rearm && pass.brake) {
+    origin = performance.now() - pass.time * 1000
+    rearm = false
+  }
+}
+const keys: Record<string, string> = {
+  Space: 'brake',
+  ArrowUp: 'throttle',
+  ShiftLeft: 'shift',
+  ShiftRight: 'shift',
+}
+window.onkeydown = (e) => {
+  if (!running) return
+  if (e.code === 'Escape') {
+    stop()
+    return
+  }
+  if (!keys[e.code] || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return
+  e.preventDefault()
+  if (!e.repeat) control(e.code, keys[e.code])
+}
+window.onkeyup = (e) => {
+  if (inputs.has(e.code)) control(e.code)
+}
+for (const button of document.querySelectorAll<HTMLElement>('.pedals button')) {
+  button.oncontextmenu = (e) => e.preventDefault()
+  button.onpointerdown = (e) => {
+    if (e.button !== 0) return
+    lane.focus()
+    e.preventDefault()
+    button.setPointerCapture(e.pointerId)
+    control(String(e.pointerId), button.id)
+  }
+  button.onpointerup = (e) => control(String(e.pointerId))
+  button.onpointercancel = stop
+  button.onlostpointercapture = (e) => {
+    if (inputs.has(String(e.pointerId))) stop()
+  }
+  button.onblur = () => {
+    if (inputs.get('Enter') === button.id || inputs.get('Space') === button.id) stop()
+  }
+  button.onkeydown = (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) control(e.code, button.id)
+    }
+  }
+}

@@ -6,7 +6,7 @@ Stage, launch and chase a perfect time slip at a grassroots drag strip.
 
 **Single-player** · TypeScript · Vite · Three.js · [MIT](LICENSE)
 
-**M1 · One timed pass** is playable locally. One coupe, one lane and a fresh slip after every run. No published build yet.
+**M2 · Grip and garage** is playable locally. One coupe, one lane and a fresh slip after every run. No published build yet.
 
 ## Run locally
 
@@ -21,7 +21,11 @@ scripts/accept.sh
 
 Choose **Go to staging**. Hold Space for half a second to stage, then hold ↑ to build revs. Three ambers fall half a second apart. Release Space on GO and keep ↑ down. Tap either Shift key at each SHIFT cue (6,100 RPM). On a phone hold Brake and Throttle together, lift the brake thumb on GO and use it to tap Shift.
 
-The right column is yours. Clearing the beam before green prints a negative reaction and ends the run. A clean slip measures elapsed time from beam exit, with trap speed averaged over the final 66 feet. Choose **Run again** to retry.
+The right column is yours. Clearing the beam before green prints a negative reaction and ends the run. A clean slip measures elapsed time from beam exit, with trap speed averaged over the final 66 feet. Choose **Run again** to retry with the exact same setup.
+
+Open **Garage & slips** from home or a finished slip. Pick a burnout, tire pressure and final drive, then **Stage setup**. Try 18 psi against the default 24 psi and watch Spin at launch. Compare two saved passes by their 60-foot splits, trap speeds and elapsed times. Changed settings appear in amber. **Use A setup** copies a previous setup into the garage. **Go to staging** always starts stock.
+
+Clean passes and fouls save automatically in this browser for the current site. When storage is unavailable, keep the tab open to compare runs. See the [garage test record](docs/features/grip-garage/README.md) for repeatable traces and storage limits.
 
 Pause with Escape or Pause. Leaving the window also pauses. Choose Resume and reapply controls. If staged, hold the brake again to restart the clock. Mute and Reduce motion work independently and carry through retries.
 

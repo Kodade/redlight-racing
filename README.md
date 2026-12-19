@@ -1,3 +1,5 @@
+![Redlight Racing — a red coupe launches under the lights at a local drag strip](assets/brand/repo-header.png)
+
 # Redlight Racing
 
 Stage, launch and chase a perfect time slip at a grassroots drag strip.
@@ -17,6 +19,8 @@ Dial in at 12.40 seconds. You are ahead by half a hood at the finish, but your b
 4. Practice in test and tune, race heads-up or enter a staggered bracket against a local computer opponent. A pass quicker than the dial-in is a breakout.
 
 ## Feel and controls
+
+See the [design guide](DESIGN.md) for the [staging lights, tachometer and timing slip](assets/brand/race-instruments.png), landing page and [share image](public/redlight-racing-social.png).
 
 Capture dusk at a small-town strip. Frame the tree against concrete barriers and tire smoke, then let the engine note, timing boards and printed slip tell the story. Keep the lights readable without relying on color alone.
 

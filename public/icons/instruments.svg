@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="tree" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" d="M12 1v21m-5 0h10M5 2h4m6 0h4"/>
+    <g fill="currentColor">
+      <circle cx="7" cy="6" r="1.7"/><circle cx="17" cy="6" r="1.7"/>
+      <circle cx="7" cy="10" r="1.7"/><circle cx="17" cy="10" r="1.7"/>
+      <circle cx="7" cy="14" r="1.7"/><circle cx="17" cy="14" r="1.7"/>
+      <circle cx="7" cy="18" r="1.7"/><circle cx="17" cy="18" r="1.7"/>
+    </g>
+  </symbol>
+  <symbol id="rpm" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" d="M4 19a10 10 0 1 1 16 0M12 3v3M5 6l2 2m-5 5h3m14 0h3m-10 2 6-8"/>
+    <circle cx="12" cy="15" r="2.5" fill="currentColor"/>
+  </symbol>
+  <symbol id="shift" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2.3" d="M4 3v17m0-8h16V3M12 3v17"/>
+    <path fill="currentColor" d="m19 14 4 5h-3v3h-2v-3h-3z"/>
+  </symbol>
+  <symbol id="grip" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="14" cy="11" r="8"/>
+      <circle cx="14" cy="11" r="3"/>
+      <path d="M1 22h20M1 17h4m-5-5h3"/>
+    </g>
+  </symbol>
+  <symbol id="timer" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="13.5" r="8.5"/>
+      <path d="M12 5V2M8 2h8m2 5 3-3m-9 4v6l3 2"/>
+    </g>
+  </symbol>
+  <symbol id="finish" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" d="M4 22V3h16v12H4"/>
+    <path fill="currentColor" d="M4 3h4v4H4zm8 0h4v4h-4zM8 7h4v4H8zm8 0h4v4h-4zM4 11h4v4H4zm8 0h4v4h-4z"/>
+  </symbol>
+  <symbol id="slip" viewBox="0 0 24 24">
+    <path fill="none" stroke="currentColor" stroke-width="2" d="M5 21V3h14v18l-3.5-2-3.5 2-3.5-2zM8 7h8m-8 4h3m2 0h3m-8 4h8"/>
+  </symbol>
+</svg>

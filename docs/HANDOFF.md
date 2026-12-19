@@ -4,7 +4,8 @@ Open this repository as its own project in T3 Code. Select Astra 6.3 in a fresh 
 
 ```text
 Orchestrate Redlight Racing in Kodade/redlight-racing. Work only in this checkout.
-Read AGENTS.md, README.md, docs/PLAN.md and the current GitHub issues.
+Read AGENTS.md, README.md, DESIGN.md, docs/PLAN.md and the current GitHub issues.
+Use the artwork and instrument symbols listed in DESIGN.md. Drive the tree, tachometer and slip from the simulation. The illustrated values are examples.
 Verify the branch and run scripts/accept.sh before editing. Install dependencies with npm ci first.
 Start with the first unfinished milestone. At handoff it is M1, One timed pass.
 

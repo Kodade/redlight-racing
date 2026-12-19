@@ -17,6 +17,8 @@ scripts/accept.sh
 
 ## Architecture
 
+Follow [DESIGN.md](DESIGN.md) for the approved artwork, race instruments, timing slip and landing page.
+
 `index.html` hosts the page. `src/main.ts` owns rendering. Keep rules in `src/game/` with no DOM dependency. Use `tests/` for repeatable input traces.
 
 Use a one-axis drivetrain model with a fixed clock, torque curve, gear ratios and tire grip. Derive reaction time from green to beam exit and elapsed time from beam exit to finish. Interpolate crossing times within each tick. Convert SI units only at the display boundary.

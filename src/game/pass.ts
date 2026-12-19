@@ -1,3 +1,4 @@
+import { validParts, type Part } from './parts.ts'
 import { feetToMeters, finish, split } from './geometry.ts'
 
 export const engine = { idle: 950, shift: 6100, redline: 6800, gears: [3.2, 2.05, 1.45, 1.08, 0.84] }
@@ -11,24 +12,34 @@ export const choices = {
   psi: [18, 24, 30],
   drive: [3.31, 3.73, 4.1],
 } as const
-export type Setup = { readonly [K in keyof typeof choices]: (typeof choices)[K][number] }
+export type Setup = { readonly parts?: readonly Part[] } & { readonly [K in keyof typeof choices]: (typeof choices)[K][number] }
 export const stock: Setup = Object.freeze({ burnout: 'Warm', psi: 24, drive: 3.73 })
+
+export function validSetup(s: Setup) {
+  return choices.burnout.includes(s?.burnout) && choices.psi.includes(s.psi) &&
+    choices.drive.includes(s.drive) && (s.parts === undefined || validParts(s.parts))
+}
 
 export class Pass {
   readonly setup: Setup
   private readonly grip: number
   private readonly rolling: number
+  private readonly mass: number
   private spinTicks = 0
 
   private readonly delay: number
 
   constructor(setup: Setup = stock, delay = 0) {
     this.delay = delay
-    this.setup = Object.freeze({ ...setup })
+    const { burnout, psi, drive, parts } = setup
+    this.setup = Object.freeze({ burnout, psi, drive, ...(parts && { parts: Object.freeze([...parts]) }) })
+    const suspension = parts?.includes('Suspension')
+    const light = parts?.includes('Weight')
+    this.mass = 1460 - (light ? 110 : 0) + (parts?.includes('Nitrous') ? 35 : 0)
     // Cold rubber slides, overheated rubber loses bite. Softer tires flex more.
     const heat = { Skip: -2100, Warm: 0, Hot: -900 }[setup.burnout]
-    this.grip = 12600 + heat + (24 - setup.psi) * 150
-    this.rolling = 195 + (24 - setup.psi) * 16
+    this.grip = 12600 + heat + (24 - setup.psi) * 150 + (suspension ? 1100 : 0) - (light ? 1300 : 0)
+    this.rolling = 195 + (24 - setup.psi) * 16 + (suspension ? 155 : 0)
   }
 
   get wheelspin() {
@@ -117,11 +128,17 @@ export class Pass {
     const clutch = this.throttle && this.gear === 1 ? Math.max(1800, this.rpm - 2200 / hz) : engine.idle
     this.rpm = Math.min(engine.redline, Math.max(coupled, clutch))
     const powered = this.throttle && this.ticks >= this.cutUntil && coupled < engine.redline
-    const force = powered ? (torque(this.rpm) * ratio * 0.9) / 0.335 : 0
+    const parts = this.setup.parts
+    let output = torque(this.rpm)
+    if (parts?.includes('Cams')) output += this.rpm >= 4800 ? 40 : -35
+    if (parts?.includes('Heads')) output += this.rpm > 5600 ? -30 : 35
+    if (parts?.includes('Induction')) output += this.gear >= 3 ? 55 : -40
+    if (parts?.includes('Nitrous') && this.gear === 2) output += 115
+    const force = powered ? (output * ratio * 0.9) / 0.335 : 0
     this.spin = force > this.grip
     if (this.spin) this.spinTicks++
     const drag = this.rolling + 0.42 * this.speed ** 2
-    const acceleration = (Math.min(this.grip, force) - drag) / 1460
+    const acceleration = (Math.min(this.grip, force) - drag) / this.mass
     const previous = this.distance
     const speed = Math.max(0, this.speed + acceleration / hz)
     this.distance += (speed + this.speed) / 2 / hz

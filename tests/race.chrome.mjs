@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { setTimeout as wait } from 'node:timers/promises'
 import { socket, send, read, until, key, press } from './chrome.mjs'
 
-const click = id => read(`document.getElementById('${id}').click()`)
+async function click(id) {
+  await read(`document.getElementById('${id}').click()`)
+  if (id === 'stage') await until('!garage.open && !lane.hidden')
+}
 async function reload() {
   await send('Page.reload', {})
   await wait(600)
@@ -19,6 +22,7 @@ async function check(width, height, mobile) {
     await writeFile(`${process.env.EVIDENCE}/${width}-${name}.png`, data, 'base64')
   }
   await click('night')
+  await read(`document.querySelector('[data-key=psi][value="24"]').click()`)
   await click('stage')
   await click('sound')
   if (await read('motion.ariaPressed === "false"')) await click('motion')

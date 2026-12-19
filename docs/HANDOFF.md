@@ -7,7 +7,7 @@ Orchestrate Redlight Racing in Kodade/redlight-racing. Work only in this checkou
 Read AGENTS.md, README.md, DESIGN.md, docs/PLAN.md and the current GitHub issues.
 Use the artwork and instrument symbols listed in DESIGN.md. Drive the tree, tachometer and slip from the simulation. The illustrated values are examples.
 Verify the branch and run scripts/accept.sh before editing. Install dependencies with npm ci first.
-M3 Race night is playable locally. Start with docs/features/race-night/README.md. Verify both stagger directions, lift estimates, red lights, pause and retry against issue #3. M4 remains separate. Read docs/features/grip-garage/README.md and docs/features/timed-pass/README.md. Repeat the Node and production Chrome checks before integration. Verify saved clean and foul slips across reload and same-setup retry. Keep later features out of this milestone.
+M4 Local career is playable locally. Start with docs/features/local-career/README.md and verify issue #4. Run all four production Chrome scripts in order. Win a race, buy and fit a part, reload offline and race again. Confirm stock staging, slip restoration, stale tabs, blocked storage and unsupported saves. Review docs/features/{timed-pass,grip-garage,race-night}/README.md for the earlier checks. Keep publishing separate.
 
 Replay a known launch at two render rates. Check an early red light, a late clean start, 60 ft and 1,320 ft crossings, and the independence of reaction and elapsed time.
 

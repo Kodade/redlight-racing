@@ -541,9 +541,7 @@ dialog button {
   text-align: left;
   padding: 16px;
 }
-#garage small {
-  color: var(--amber);
-}
+#garageTitle { margin: 0 0 4px; }
 #garage p, #saveStatus {
   font-size: 14px;
   margin: 4px 0 8px;
@@ -554,7 +552,7 @@ dialog button {
   font-size: 16px;
 }
 fieldset {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   border: none;
   padding: 0;
 }
@@ -657,3 +655,32 @@ footer {
   #tree.downtrack { min-width: 108px; }
   #tree.downtrack .row:not(.lit):not(.cpu) { display: none; }
 }
+
+#wallet {
+  font-weight: bold;
+  color: var(--amber);
+}
+#shop {
+  margin-bottom: 12px;
+  padding: 0 12px;
+  background: var(--ink);
+  border-left: 3px solid var(--red);
+}
+#shop[open] { padding-bottom: 12px; }
+summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: bold;
+}
+#parts > div {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--steel);
+}
+#parts p { color: #bfc4ce; }
+button:disabled { color: #bfc4ce; cursor: default; background: var(--ink); }
+#parts button:enabled { background: var(--blue); color: var(--ink); }

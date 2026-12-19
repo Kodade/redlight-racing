@@ -1,6 +1,6 @@
 # Redlight Racing
 
-Stage, launch and chase a perfect time slip at a grassroots drag strip. M1 is playable locally. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
+Stage, launch and chase a perfect time slip at a grassroots drag strip. M2 is playable locally. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
 
 ## Local workflow
 

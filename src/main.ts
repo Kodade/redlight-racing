@@ -1,5 +1,6 @@
-import { Pass, engine } from './game/pass.ts'
+import { Pass, engine, choices, stock, type Setup } from './game/pass.ts'
 import { feetToMeters } from './game/geometry.ts'
+import { logbook, record, type Slip } from './game/slips.ts'
 import { strip } from './strip.ts'
 import { motor } from './sound.ts'
 
@@ -142,15 +143,16 @@ function stop() {
         ? 'Resume, then hold the brake to restart the clock. Reapply throttle.'
         : 'Resume and reapply the pedals.'
   el('slip').hidden = !pass.done
+  el('compare').hidden = el('saveStatus').hidden = !pass.done
   if (pass.done) {
-    const rt = pass.reaction!
-    el('slip').innerHTML = paper(
-      'Right lane',
-      (rt < 0 ? '−' : '+') + Math.abs(rt).toFixed(3),
-      pass.sixty === null ? '—' : (pass.sixty - pass.exit!).toFixed(3),
-      pass.trapSpeed === null ? '—' : (pass.trapSpeed / 0.44704).toFixed(2),
-      pass.finishTime === null ? '—' : pass.elapsed!.toFixed(3),
-    )
+    const slip = record(pass)
+    const saved = book.add(slip)
+    if (!saved) temporary++
+    el('saveStatus').textContent = saved ? 'Saved on this device' : 'Save failed · This session only'
+    el('slip').innerHTML =
+      paper('Right lane', reaction(slip), seconds(slip.sixty), mph(slip), seconds(slip.elapsed)) +
+      `<footer>${slip.setup.burnout} · ${slip.setup.psi} psi · ${slip.setup.drive.toFixed(2)} drive<br>
+        Wheelspin ${seconds(slip.spin)} s</footer>`
   }
   modal.showModal()
   el(pass.done ? 'again' : 'resume').focus()
@@ -164,11 +166,11 @@ function resume() {
   running = true
   frame()
 }
-function start() {
+function start(setup: Setup) {
   el('home').hidden = true
   lane.hidden = false
   draw ??= strip(document.querySelector('canvas')!)
-  pass = new Pass()
+  pass = new Pass(setup)
   rearm = false
   resume()
 }
@@ -182,7 +184,8 @@ function leave() {
   el('home').hidden = false
   el('enter').focus()
 }
-el('enter').onclick = el('again').onclick = start
+el('enter').onclick = () => start(stock)
+el('again').onclick = () => start(pass.setup)
 el('resume').onclick = resume
 el('exit').onclick = el('leave').onclick = leave
 el('pause').onclick = stop
@@ -254,4 +257,94 @@ for (const button of document.querySelectorAll<HTMLElement>('.pedals button')) {
       if (!e.repeat) control(e.code, button.id)
     }
   }
+}
+
+const book = logbook(() => window.localStorage)
+let temporary = 0
+const garage = document.querySelector<HTMLDialogElement>('#garage')!
+const first = document.querySelector<HTMLSelectElement>('#first')!
+const second = document.querySelector<HTMLSelectElement>('#second')!
+const seconds = (value: number | null) => value === null ? '—' : value.toFixed(3)
+const reaction = (s: Slip) => (s.reaction < 0 ? '−' : '+') + seconds(Math.abs(s.reaction))
+const mph = (s: Slip) => s.speed === null ? '—' : (s.speed / 0.44704).toFixed(2)
+let draft = stock
+function tune(setup: Setup) {
+  draft = setup
+  for (const button of el('tuning').querySelectorAll('button')) {
+    const key = button.dataset.key as keyof Setup
+    button.setAttribute('aria-pressed', String(button.value === String(setup[key])))
+  }
+}
+function group(key: keyof Setup, title: string, hint: string) {
+  const field = document.createElement('fieldset')
+  field.innerHTML = `<legend>${title}</legend><p>${hint}</p>`
+  for (const value of choices[key]) {
+    const button = document.createElement('button')
+    button.dataset.key = key
+    button.value = String(value)
+    button.textContent = key === 'drive' ? Number(value).toFixed(2) : String(value)
+    button.onclick = () => tune({ ...draft, [key]: value })
+    field.append(button)
+  }
+  el('tuning').append(field)
+}
+group('burnout', 'Burnout', 'Warm for grip. Cold or overheated tires slide.')
+group('psi', 'Tire pressure · psi', 'Lower for bite, higher for less rolling drag.')
+group('drive', 'Final drive', 'Higher ratios pull harder and shift sooner.')
+
+function compare() {
+  const a = book.slips[first.selectedIndex]
+  const b = book.slips[second.selectedIndex]
+  const metrics: [string, (s: Slip) => string][] = [
+    ['Burnout', s => s.setup.burnout],
+    ['Tires · psi', s => String(s.setup.psi)],
+    ['Drive', s => s.setup.drive.toFixed(2)],
+    ['Spin · s', s => seconds(s.spin)],
+    ['RT · s', reaction],
+    ['60 ft · s', s => seconds(s.sixty)],
+    ['Trap · mph', mph],
+    ['¼ mi · s', s => seconds(s.elapsed)],
+  ]
+  const title = (s: Slip) => s.reaction < 0 ? 'FOUL' : 'Clean'
+  el('results').innerHTML = `<table><thead><tr><th>Right lane</th><th>A · ${title(a)}</th>
+    <th>${b ? 'B · ' + title(b) : ''}</th></tr></thead><tbody>` +
+    metrics.map(([name, format], i) =>
+      `<tr class="${b && i < 3 && format(a) !== format(b) ? 'changed' : ''}">
+        <th>${name}</th><td>${format(a)}</td><td>${b ? format(b) : '—'}</td></tr>`
+    ).join('') + '</tbody></table>'
+}
+function openGarage(setup: Setup) {
+  tune(setup)
+  const { slips, available, skipped } = book
+  el('historyStatus').textContent = [
+    slips.length ? 'Newest first · Change one setting and repeat your launch.' : 'Finish a pass to see it here.',
+    available ? '' : 'Storage unavailable.',
+    temporary ? `${temporary} session only.` : '',
+    skipped ? `${skipped} unreadable or incompatible. Kept intact.` : '',
+  ].join(' ')
+  el('results').hidden = el('comparison').hidden = !slips.length
+  second.parentElement!.hidden = slips.length < 2
+  for (const select of [first, second]) {
+    select.replaceChildren()
+    slips.forEach((s, i) => select.add(new Option(
+      `#${slips.length - i} · ${s.reaction < 0 ? 'FOUL' : seconds(s.elapsed) + ' s'}`,
+    )))
+  }
+  second.selectedIndex = slips.length > 1 ? 1 : -1
+  if (slips.length) compare()
+  garage.showModal()
+  garage.scrollTop = 0
+}
+first.onchange = second.onchange = compare
+el('load').onclick = () => {
+  tune(book.slips[first.selectedIndex].setup)
+  garage.querySelector('button')!.focus()
+  garage.scrollTop = 0
+}
+el('tune').onclick = () => openGarage(stock)
+el('compare').onclick = () => openGarage(pass.setup)
+el('back').onclick = () => garage.close()
+el('stage').onclick = () => {
+  garage.close()
+  start(draft)
 }

@@ -33,11 +33,14 @@
           <h1><img src="/assets/brand/wordmark.svg" alt="Redlight Racing" /></h1>
         </div>
         <p class="pitch">Stage under the lights. Beat the tree.<br />Chase a perfect quarter mile.</p>
-        <button id="enter" class="primary" data-icon="play">Go to staging</button>
+        <div class="launch">
+          <button id="enter" class="primary" data-icon="play">Go to staging</button>
+          <button id="tune" data-icon="grip">Garage &amp; slips</button>
+        </div>
       </section>
       <section class="guide">
         <div>
-          <small>Test &amp; tune &nbsp; / &nbsp; M1</small>
+          <small>Test &amp; tune &nbsp; / &nbsp; M2</small>
           <h2>At the line</h2>
           <p>
             Hold <kbd>Space</kbd> to stage. Add <kbd>↑</kbd> for throttle. Watch three ambers, then release
@@ -93,9 +96,28 @@
       <h2 id="heading"></h2>
       <p id="reason"></p>
       <article id="slip"></article>
+      <p id="saveStatus"></p>
       <button id="resume" data-icon="play" class="primary">Resume</button>
       <button id="again" data-icon="restart">Run again</button>
+      <button id="compare">Garage &amp; slips</button>
       <button id="leave" data-icon="close">Exit</button>
+    </dialog>
+    <dialog id="garage" aria-labelledby="garageTitle">
+      <small>Right lane &nbsp; / &nbsp; Test &amp; tune</small>
+      <h2 id="garageTitle">Garage</h2>
+      <div id="tuning"></div>
+      <div class="launch">
+        <button id="stage" class="primary" data-icon="play">Stage setup</button>
+        <button id="back">Back</button>
+      </div>
+      <h3>Slip comparison</h3>
+      <p id="historyStatus"></p>
+      <div id="comparison">
+        <label>Pass A<select id="first"></select></label>
+        <label>Pass B<select id="second"></select></label>
+        <button id="load">Use A setup</button>
+      </div>
+      <article id="results"></article>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

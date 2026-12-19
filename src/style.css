@@ -381,7 +381,7 @@ dialog button {
     background: url(/assets/brand/green-light.png) right center/cover;
   }
   .pitch,
-  #enter {
+  .launch {
     order: 2;
   }
   .pitch {
@@ -528,4 +528,90 @@ dialog button {
     top: 50%;
     transform: translateY(-50%);
   }
+}
+
+.launch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+#garage {
+  width: min(560px, 96vw);
+  text-align: left;
+  padding: 16px;
+}
+#garage small {
+  color: var(--amber);
+}
+#garage p, #saveStatus {
+  font-size: 14px;
+  margin: 4px 0 8px;
+}
+#garage button {
+  margin: 0;
+  padding: 8px;
+  font-size: 16px;
+}
+fieldset {
+  margin: 0 0 12px;
+  border: none;
+  padding: 0;
+}
+legend, #comparison label {
+  font-weight: bold;
+}
+fieldset button {
+  width: 33.33%;
+}
+fieldset [aria-pressed=true] {
+  background: var(--blue);
+}
+#garage .launch {
+  justify-content: start;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--red);
+}
+#garage h3 {
+  margin: 12px 0 4px;
+}
+#comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 4px 0 8px;
+  font: bold 14px system-ui;
+}
+#results {
+  margin-top: 8px;
+  padding: 12px;
+  font-size: clamp(13px, 3.7vw, 16px);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+td, th:not(:first-child) {
+  text-align: right;
+}
+.changed {
+  background: var(--amber);
+}
+tbody tr:last-child, footer {
+  border-top: 1px dashed;
+}
+footer {
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+#modal button {
+  padding: 8px;
+  margin: 8px 0 0;
+  font-size: 16px;
 }

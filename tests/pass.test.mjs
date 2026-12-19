@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Pass } from '../src/game/pass.ts'
+import { Pass, stock, choices } from '../src/game/pass.ts'
 
-function replay(rate, release = 3) {
-  const p = new Pass()
+function replay(rate, release = 3, setup) {
+  const p = new Pass(setup)
   p.brake = p.throttle = true
   let frame = 1
   function until(time) {
@@ -100,4 +100,24 @@ test('tree edges stay on their exact tick after waiting in the lane', () => {
     p.advance(edge / 240)
     assert.equal(p.lamp, i)
   }
+})
+
+test('every garage setting repeats at both render rates and changes the drivetrain', () => {
+  const base = replay(30)
+  for (const [key, options] of Object.entries(choices)) {
+    for (const value of options) {
+      const setup = { ...stock, [key]: value }
+      const p = replay(30, 3, setup)
+      assert.deepEqual(p, replay(144, 3, setup))
+      assert.ok(p.done && !p.foul && p.wheelspin > 0)
+      if (value !== stock[key]) assert.notEqual(p.elapsed, base.elapsed)
+      if (key === 'burnout' && value !== 'Warm') assert.ok(p.elapsed > base.elapsed)
+    }
+  }
+  const soft = replay(30, 3, { ...stock, psi: 18 })
+  const hard = replay(30, 3, { ...stock, psi: 30 })
+  assert.ok(soft.sixty - soft.exit < hard.sixty - hard.exit)
+  assert.ok(soft.trapSpeed < hard.trapSpeed && soft.wheelspin < hard.wheelspin)
+  const tall = replay(30, 3, { ...stock, drive: 3.31 })
+  assert.ok(tall.wheelspin < base.wheelspin && tall.elapsed > base.elapsed)
 })

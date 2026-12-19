@@ -6,7 +6,32 @@ const rollout = 0.24
 const trap = feetToMeters(66)
 const torque = (rpm: number) => 485 - 0.000015 * (rpm - 4300) ** 2
 
+export const choices = {
+  burnout: ['Skip', 'Warm', 'Hot'],
+  psi: [18, 24, 30],
+  drive: [3.31, 3.73, 4.1],
+} as const
+export type Setup = { readonly [K in keyof typeof choices]: (typeof choices)[K][number] }
+export const stock: Setup = Object.freeze({ burnout: 'Warm', psi: 24, drive: 3.73 })
+
 export class Pass {
+  readonly setup: Setup
+  private readonly grip: number
+  private readonly rolling: number
+  private spinTicks = 0
+
+  constructor(setup: Setup = stock) {
+    this.setup = Object.freeze({ ...setup })
+    // Cold rubber slides, overheated rubber loses bite. Softer tires flex more.
+    const heat = { Skip: -2100, Warm: 0, Hot: -900 }[setup.burnout]
+    this.grip = 12600 + heat + (24 - setup.psi) * 150
+    this.rolling = 195 + (24 - setup.psi) * 16
+  }
+
+  get wheelspin() {
+    return this.spinTicks / hz
+  }
+
   ticks = 0
   brake = false
   throttle = false
@@ -82,16 +107,16 @@ export class Pass {
       if (this.green === null) return
       this.released = true
     }
-    const ratio = engine.gears[this.gear - 1] * 3.73
+    const ratio = engine.gears[this.gear - 1] * this.setup.drive
     const coupled = (((this.speed * ratio) / 0.335) * 30) / Math.PI
     const clutch = this.throttle && this.gear === 1 ? Math.max(1800, this.rpm - 2200 / hz) : engine.idle
     this.rpm = Math.min(engine.redline, Math.max(coupled, clutch))
     const powered = this.throttle && this.ticks >= this.cutUntil && coupled < engine.redline
     const force = powered ? (torque(this.rpm) * ratio * 0.9) / 0.335 : 0
-    const grip = 12600
-    this.spin = force > grip
-    const drag = 195 + 0.42 * this.speed ** 2
-    const acceleration = (Math.min(grip, force) - drag) / 1460
+    this.spin = force > this.grip
+    if (this.spin) this.spinTicks++
+    const drag = this.rolling + 0.42 * this.speed ** 2
+    const acceleration = (Math.min(this.grip, force) - drag) / 1460
     const previous = this.distance
     const speed = Math.max(0, this.speed + acceleration / hz)
     this.distance += (speed + this.speed) / 2 / hz
